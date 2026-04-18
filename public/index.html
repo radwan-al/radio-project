@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>My Radio Stations</title>
+  <link rel="stylesheet" href="style.css" />
+  <link
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined"
+  />
+</head>
+<body>
+  <div class="page">
+    <div class="radio-card">
+      <div class="top-row">
+        <p class="badge">LIVE RADIO</p>
+
+        <button id="themeToggle" class="theme-toggle" aria-label="Toggle theme">
+          <span class="theme-icon sun material-symbols-outlined">dark_mode</span>
+          <span class="theme-icon moon material-symbols-outlined">light_mode</span>
+          <span class="theme-thumb"></span>
+        </button>
+      </div>
+
+      <h1>My Radio Stations</h1>
+
+      <div id="stationsContainer" class="stations"></div>
+
+      <div class="player-box custom-player-box">
+        <audio id="player"></audio>
+
+        <button id="playPauseBtn" class="play-pause-btn" aria-label="Play">
+          <span class="play-icon"></span>
+          <span class="pause-icon">
+            <span></span>
+            <span></span>
+          </span>
+        </button>
+
+        <div class="track-meta">
+          <p id="stationName" class="station-name">Station: none</p>
+          <p class="track-label">Live Now</p>
+          <p id="customNowPlaying" class="track-title">Noch nichts gestartet</p>
+
+          <div class="volume-control">
+            <button id="muteBtn" class="mute-btn" type="button" aria-label="Mute">
+              <span id="volumeIcon" class="material-symbols-outlined volume-icon">volume_up</span>
+            </button>
+
+            <input
+              id="volumeSlider"
+              class="volume-slider"
+              type="range"
+              min="0"
+              max="1"
+              step="0.01"
+              value="1"
+            />
+          </div>
+        </div>
+      </div>
+
+      <canvas id="visualizer" class="visualizer-canvas"></canvas>
+    </div>
+  </div>
+
+  <script>
+    const player = document.getElementById("player");
+    const playPauseBtn = document.getElementById("playPauseBtn");
+    const customNowPlaying = document.getElementById("customNowPlaying");
+    const stationNameText = document.getElementById("stationName");
+    const stationsContainer = document.getElementById("stationsContainer");
+    const themeToggle = document.getElementById("themeToggle");
+    const canvas = document.getElementById("visualizer");
+    const canvasCtx = canvas.getContext("2d");
+    const volumeSlider = document.getElementById("volumeSlider");
+    const muteBtn = document.getElementById("muteBtn");
+    const volumeIcon = document.getElementById("volumeIcon");
+
+    let audioContext = null;
+    let analyser = null;
+    let source = null;
+    let animationId = null;
+
+    let currentStation = null;
+    let radioState = null;
+    let syncInterval = null;
+    let currentLiveSongPath = null;
+    let lastVolumeBeforeMute = 1;
+
+    player.volume = 1;
+
+    function formatFileName(fileName) {
+      return fileName.replace(".mp3", "").replaceAll("_", " ");
+    }
+
+    function updatePlayPauseButton() {
+      if (player.paused) {
+        playPauseBtn.classList.remove("is-playing");
+        playPauseBtn.setAttribute("aria-label", "Play");
+      } else {
+        playPauseBtn.classList.add("is-playing");
+        playPauseBtn.setAttribute("aria-label", "Pause");
+      }
+    }
+
+    function updateVolumeSliderBackground() {
+      const value = Number(volumeSlider.value);
+      const percent = value * 100;
+
+      let restColor = "rgba(255, 255, 255, 0.14)";
+      if (document.body.classList.contains("light-mode")) {
+        restColor = "rgba(109, 53, 216, 0.18)";
+      }
+
+      volumeSlider.style.background = `linear-gradient(to right, #8c52ff 0%, #8c52ff ${percent}%, ${restColor} ${percent}%, ${restColor} 100%)`;
+    }
+
+    function updateVolumeIcon() {
+      if (player.muted || player.volume === 0) {
+        volumeIcon.textContent = "volume_off";
+      } else if (player.volume < 0.5) {
+        volumeIcon.textContent = "volume_down";
+      } else {
+        volumeIcon.textContent = "volume_up";
+      }
+    }
+
+    function setupVisualizer() {
+      if (audioContext) return;
+
+      audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      analyser = audioContext.createAnalyser();
+      analyser.fftSize = 128;
+
+      source = audioContext.createMediaElementSource(player);
+      source.connect(analyser);
+      analyser.connect(audioContext.destination);
+    }
+
+    function resizeCanvas() {
+      canvas.width = canvas.clientWidth;
+      canvas.height = canvas.clientHeight;
+    }
+
+    function drawVisualizer() {
+      if (!analyser) return;
+
+      resizeCanvas();
+
+      const bufferLength = analyser.frequencyBinCount;
+      const dataArray = new Uint8Array(bufferLength);
+
+      analyser.getByteFrequencyData(dataArray);
+
+      canvasCtx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const barWidth = (canvas.width / bufferLength) * 0.7;
+      let x = 0;
+
+      for (let i = 0; i < bufferLength; i++) {
+        const barHeight = (dataArray[i] / 255) * canvas.height;
+
+        canvasCtx.fillStyle = "#8c52ff";
+        canvasCtx.fillRect(x, canvas.height - barHeight, barWidth, barHeight);
+
+        x += barWidth + 3;
+      }
+
+      animationId = requestAnimationFrame(drawVisualizer);
+    }
+
+    function startVisualizer() {
+      setupVisualizer();
+
+      if (audioContext.state === "suspended") {
+        audioContext.resume();
+      }
+
+      if (!animationId) {
+        drawVisualizer();
+      }
+    }
+
+    function stopVisualizer() {
+      if (animationId) {
+        cancelAnimationFrame(animationId);
+        animationId = null;
+      }
+
+      canvasCtx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    async function loadStations() {
+      try {
+        const res = await fetch("/api/stations");
+        const stations = await res.json();
+
+        stationsContainer.innerHTML = "";
+
+        stations.forEach((station) => {
+          const button = document.createElement("button");
+          button.textContent = station;
+          button.type = "button";
+          button.className = "station-btn";
+          button.onclick = () => selectStation(station);
+          stationsContainer.appendChild(button);
+        });
+
+        if (stations.length > 0) {
+          selectStation(stations[0]);
+        }
+      } catch (err) {
+        console.error("Stations error:", err);
+        customNowPlaying.textContent = "Fehler beim Laden der Stationen";
+      }
+    }
+
+    function selectStation(station) {
+      currentStation = station;
+      stationNameText.textContent = "Station: " + station;
+      customNowPlaying.textContent = "Bereit für " + station;
+      currentLiveSongPath = null;
+
+      document.querySelectorAll(".station-btn").forEach((btn) => {
+        if (btn.textContent === station) {
+          btn.classList.add("active");
+        } else {
+          btn.classList.remove("active");
+        }
+      });
+
+      if (syncInterval) {
+        clearInterval(syncInterval);
+        syncInterval = null;
+      }
+
+      player.pause();
+      player.removeAttribute("src");
+      player.load();
+      stopVisualizer();
+      updatePlayPauseButton();
+    }
+
+    async function loadRadioState() {
+      const res = await fetch(`/api/radio-state/${currentStation}`);
+      const data = await res.json();
+
+      if (!data.playlist || data.playlist.length === 0) {
+        throw new Error("Diese Station hat keine Songs");
+      }
+
+      radioState = data;
+    }
+
+    function getLivePosition() {
+      const playlist = radioState.playlist;
+      const startedAt = radioState.startedAt;
+
+      const totalElapsedSeconds = Math.floor((Date.now() - startedAt) / 1000);
+      let remaining = totalElapsedSeconds;
+
+      while (true) {
+        for (let i = 0; i < playlist.length; i++) {
+          const song = playlist[i];
+
+          if (remaining < song.duration) {
+            return {
+              songPath: song.path,
+              secondInSong: remaining
+            };
+          }
+
+          remaining -= song.duration;
+        }
+      }
+    }
+
+    async function syncPlayer() {
+      await loadRadioState();
+      const live = getLivePosition();
+      const currentFileName = live.songPath.split("/").pop();
+
+      customNowPlaying.textContent = formatFileName(currentFileName);
+
+      if (currentLiveSongPath !== live.songPath) {
+        currentLiveSongPath = live.songPath;
+        player.src = live.songPath;
+
+        player.addEventListener(
+          "loadedmetadata",
+          () => {
+            player.currentTime = live.secondInSong;
+            player.play()
+              .then(() => {
+                updatePlayPauseButton();
+              })
+              .catch((err) => {
+                console.error("Play error:", err);
+                updatePlayPauseButton();
+              });
+          },
+          { once: true }
+        );
+
+        return;
+      }
+
+      const diff = Math.abs(player.currentTime - live.secondInSong);
+
+      if (diff > 1.5) {
+        player.currentTime = live.secondInSong;
+      }
+    }
+
+    async function startLiveRadio() {
+      if (!currentStation) {
+        alert("Keine Station ausgewählt");
+        return;
+      }
+
+      try {
+        if (syncInterval) {
+          clearInterval(syncInterval);
+        }
+
+        await syncPlayer();
+
+        syncInterval = setInterval(() => {
+          syncPlayer().catch((err) => {
+            console.error("Sync error:", err);
+          });
+        }, 5000);
+      } catch (err) {
+        console.error("Start error:", err);
+        alert("Diese Station ist leer oder hat ein Problem");
+      }
+    }
+
+    playPauseBtn.onclick = async () => {
+      if (!player.src) {
+        await startLiveRadio();
+        return;
+      }
+
+      if (player.paused) {
+        player.play().catch((err) => {
+          console.error("Manual play error:", err);
+        });
+      } else {
+        player.pause();
+      }
+
+      updatePlayPauseButton();
+    };
+
+    themeToggle.onclick = () => {
+      document.body.classList.toggle("light-mode");
+      updateVolumeSliderBackground();
+    };
+
+    volumeSlider.addEventListener("input", () => {
+      const newVolume = Number(volumeSlider.value);
+
+      player.volume = newVolume;
+      player.muted = newVolume === 0;
+
+      if (newVolume > 0) {
+        lastVolumeBeforeMute = newVolume;
+      }
+
+      updateVolumeSliderBackground();
+      updateVolumeIcon();
+    });
+
+    muteBtn.addEventListener("click", () => {
+      if (player.muted || player.volume === 0) {
+        player.muted = false;
+        player.volume = lastVolumeBeforeMute > 0 ? lastVolumeBeforeMute : 1;
+        volumeSlider.value = player.volume;
+      } else {
+        lastVolumeBeforeMute = player.volume;
+        player.muted = true;
+        volumeSlider.value = 0;
+      }
+
+      updateVolumeSliderBackground();
+      updateVolumeIcon();
+    });
+
+    player.addEventListener("play", () => {
+      startVisualizer();
+      updatePlayPauseButton();
+    });
+
+    player.addEventListener("pause", () => {
+      stopVisualizer();
+      updatePlayPauseButton();
+    });
+
+    player.addEventListener("ended", () => {
+      stopVisualizer();
+      updatePlayPauseButton();
+    });
+
+    window.addEventListener("resize", resizeCanvas);
+
+    updateVolumeSliderBackground();
+    updateVolumeIcon();
+    loadStations();
+  </script>
+</body>
+</html>
