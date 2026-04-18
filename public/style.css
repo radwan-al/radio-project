@@ -2,9 +2,16 @@
   box-sizing: border-box;
 }
 
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
 body {
   margin: 0;
-  font-family: Arial, sans-serif;
+  font-family: "Cairo", Arial, sans-serif;
   background: #0f0f14;
   color: white;
 }
@@ -60,6 +67,7 @@ body {
   justify-content: space-between;
   padding: 0 12px;
   transition: 0.3s ease;
+  flex-shrink: 0;
 }
 
 .theme-toggle:hover {
@@ -113,6 +121,7 @@ body.light-mode .theme-icon.moon {
 h1 {
   margin: 0 0 24px 0;
   font-size: 34px;
+  line-height: 1.2;
 }
 
 .stations {
@@ -131,6 +140,7 @@ h1 {
   cursor: pointer;
   font-size: 15px;
   transition: 0.25s;
+  white-space: nowrap;
 }
 
 .station-btn:hover {
@@ -169,6 +179,7 @@ h1 {
   cursor: pointer;
   box-shadow: 0 12px 30px rgba(140, 82, 255, 0.35);
   transition: transform 0.2s ease, box-shadow 0.25s ease;
+  flex-shrink: 0;
 }
 
 .play-pause-btn:hover {
@@ -220,6 +231,8 @@ h1 {
   color: #c7a6ff;
   font-size: 15px;
   font-weight: bold;
+  line-height: 1.5;
+  word-break: break-word;
 }
 
 .track-label {
@@ -237,6 +250,7 @@ h1 {
   font-weight: 700;
   color: white;
   word-break: break-word;
+  line-height: 1.5;
 }
 
 .volume-control {
@@ -255,6 +269,7 @@ h1 {
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 .mute-btn:hover {
@@ -310,6 +325,39 @@ h1 {
   margin: 18px 0 0 0;
   border-radius: 18px;
   background: rgba(140, 82, 255, 0.08);
+}
+
+.footer-credit {
+  margin-top: 18px;
+  text-align: center;
+}
+
+.credit-text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.7;
+  color: #cfcbe9;
+}
+
+.instagram-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: 8px;
+  color: #c7a6ff;
+  text-decoration: none;
+  font-weight: 700;
+  transition: 0.25s ease;
+}
+
+.instagram-link:hover {
+  color: #ffffff;
+}
+
+.instagram-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
 }
 
 body.light-mode {
@@ -378,4 +426,232 @@ body.light-mode .volume-slider {
 
 body.light-mode .visualizer-canvas {
   background: rgba(140, 82, 255, 0.1);
+}
+
+body.light-mode .credit-text {
+  color: #5e5682;
+}
+
+body.light-mode .instagram-link {
+  color: #6d35d8;
+}
+
+body.light-mode .instagram-link:hover {
+  color: #111;
+}
+
+/* Tablet */
+@media (max-width: 768px) {
+  .page {
+    padding: 18px;
+    align-items: flex-start;
+  }
+
+  .radio-card {
+    max-width: 100%;
+    padding: 22px;
+    border-radius: 22px;
+    margin-top: 18px;
+  }
+
+  h1 {
+    font-size: 30px;
+    margin-bottom: 20px;
+  }
+
+  .stations {
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .station-btn {
+    font-size: 15px;
+    padding: 11px 16px;
+  }
+
+  .custom-player-box {
+    gap: 16px;
+    padding: 18px;
+  }
+
+  .track-title {
+    font-size: 18px;
+  }
+
+  .visualizer-canvas {
+    height: 100px;
+  }
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  .page {
+    padding: 12px;
+    align-items: flex-start;
+  }
+
+  .radio-card {
+    padding: 18px;
+    border-radius: 20px;
+    margin-top: 10px;
+  }
+
+  .top-row {
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .badge {
+    font-size: 12px;
+    padding: 6px 10px;
+  }
+
+  .theme-toggle {
+    width: 82px;
+    height: 40px;
+    padding: 0 10px;
+  }
+
+  .theme-thumb {
+    width: 30px;
+    height: 30px;
+    top: 5px;
+    left: 5px;
+  }
+
+  body.light-mode .theme-thumb {
+    transform: translateX(42px);
+  }
+
+  h1 {
+    font-size: 28px;
+    margin-bottom: 18px;
+  }
+
+  .stations {
+    gap: 9px;
+    margin-bottom: 18px;
+  }
+
+  .station-btn {
+    font-size: 14px;
+    padding: 10px 14px;
+  }
+
+  .custom-player-box {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 16px;
+    border-radius: 20px;
+  }
+
+  .play-pause-btn {
+    width: 78px;
+    height: 78px;
+    min-width: 78px;
+    margin-top: 2px;
+  }
+
+  .play-icon {
+    border-left: 22px solid white;
+    border-top: 14px solid transparent;
+    border-bottom: 14px solid transparent;
+  }
+
+  .pause-icon span {
+    height: 28px;
+  }
+
+  .track-meta {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .station-name {
+    font-size: 14px;
+    margin-bottom: 6px;
+  }
+
+  .track-label {
+    font-size: 12px;
+    margin-bottom: 6px;
+  }
+
+  .track-title {
+    font-size: 16px;
+    line-height: 1.5;
+  }
+
+  .volume-control {
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .volume-icon {
+    font-size: 21px;
+  }
+
+  .visualizer-canvas {
+    height: 90px;
+    border-radius: 16px;
+  }
+
+  .footer-credit {
+    margin-top: 16px;
+  }
+
+  .credit-text {
+    font-size: 13px;
+    line-height: 1.8;
+  }
+
+  .instagram-link {
+    margin-inline-start: 6px;
+    gap: 5px;
+  }
+
+  .instagram-icon {
+    width: 17px;
+    height: 17px;
+  }
+}
+
+/* Small mobile */
+@media (max-width: 400px) {
+  .page {
+    padding: 10px;
+  }
+
+  .radio-card {
+    padding: 15px;
+  }
+
+  h1 {
+    font-size: 24px;
+  }
+
+  .station-btn {
+    font-size: 13px;
+    padding: 9px 12px;
+  }
+
+  .custom-player-box {
+    padding: 14px;
+  }
+
+  .play-pause-btn {
+    width: 72px;
+    height: 72px;
+    min-width: 72px;
+  }
+
+  .track-title {
+    font-size: 16px;
+  }
+
+  .visualizer-canvas {
+    height: 80px;
+  }
 }

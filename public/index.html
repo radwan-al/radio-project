@@ -2,8 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>My Radio Stations</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RA-Radio</title>
+  <link rel="icon" type="image/png" href="/favicon.png" />
   <link rel="stylesheet" href="style.css" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;700&display=swap" rel="stylesheet">
+
   <link
     rel="stylesheet"
     href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined"
@@ -22,7 +29,7 @@
         </button>
       </div>
 
-      <h1>My Radio Stations</h1>
+      <h1>RA-Radio</h1>
 
       <div id="stationsContainer" class="stations"></div>
 
@@ -40,7 +47,7 @@
         <div class="track-meta">
           <p id="stationName" class="station-name">Station: none</p>
           <p class="track-label">Live Now</p>
-          <p id="customNowPlaying" class="track-title">Noch nichts gestartet</p>
+          <p id="customNowPlaying" class="track-title">Nothing started yet</p>
 
           <div class="volume-control">
             <button id="muteBtn" class="mute-btn" type="button" aria-label="Mute">
@@ -61,6 +68,29 @@
       </div>
 
       <canvas id="visualizer" class="visualizer-canvas"></canvas>
+
+      <div class="footer-credit">
+        <p class="credit-text">
+          Created by Radwan
+          <a
+            class="instagram-link"
+            href="https://www.instagram.com/radwan_al.ot/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <svg
+              class="instagram-icon"
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path d="M7.75 2h8.5A5.75 5.75 0 0 1 22 7.75v8.5A5.75 5.75 0 0 1 16.25 22h-8.5A5.75 5.75 0 0 1 2 16.25v-8.5A5.75 5.75 0 0 1 7.75 2Zm0 1.5A4.25 4.25 0 0 0 3.5 7.75v8.5A4.25 4.25 0 0 0 7.75 20.5h8.5a4.25 4.25 0 0 0 4.25-4.25v-8.5A4.25 4.25 0 0 0 16.25 3.5h-8.5ZM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 1.5A3.5 3.5 0 1 0 12 15.5 3.5 3.5 0 0 0 12 8.5Zm5.25-2a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5Z"/>
+            </svg>
+            @radwan_al.ot
+          </a>
+        </p>
+      </div>
     </div>
   </div>
 
@@ -219,7 +249,7 @@
     function selectStation(station) {
       currentStation = station;
       stationNameText.textContent = "Station: " + station;
-      customNowPlaying.textContent = "Bereit für " + station;
+      customNowPlaying.textContent = "Ready for " + station;
       currentLiveSongPath = null;
 
       document.querySelectorAll(".station-btn").forEach((btn) => {
@@ -247,7 +277,7 @@
       const data = await res.json();
 
       if (!data.playlist || data.playlist.length === 0) {
-        throw new Error("Diese Station hat keine Songs");
+        throw new Error("This station has no songs");
       }
 
       radioState = data;
@@ -315,7 +345,7 @@
 
     async function startLiveRadio() {
       if (!currentStation) {
-        alert("Keine Station ausgewählt");
+        alert("No station selected");
         return;
       }
 
@@ -333,7 +363,7 @@
         }, 5000);
       } catch (err) {
         console.error("Start error:", err);
-        alert("Diese Station ist leer oder hat ein Problem");
+        alert("This station is empty or has a problem");
       }
     }
 
